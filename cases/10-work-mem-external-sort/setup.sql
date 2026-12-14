@@ -1,0 +1,1 @@
+-- nada: a solução é memória da sessão (SET LOCAL na variante after)
