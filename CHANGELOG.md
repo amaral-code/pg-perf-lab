@@ -4,6 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões e
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-12-14
+### Adicionado
+- `make baseline` e `make compare`: o formato do plano do `after` e o speedup viram contrato;
+  a falha nomeia o índice que sumiu.
+- Baselines versionadas para M (5 M linhas) e L (20 M linhas).
+- CI: `pr-bench` (lint, testes e bench M em todo PR) e `weekly-bench` (20 M, semanal, com artefatos).
+- `make case NAME=...` cria o esqueleto de um caso novo.
+- ADR 0003 (plano como contrato) e seções de CI e de como adicionar caso no README.
+
 ## [0.4.0] - 2026-12-14
 ### Adicionado
 - Casos 11 (partition pruning) e 12 (tabela de resumo incremental com marca d'água).
