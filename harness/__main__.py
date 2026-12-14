@@ -1,0 +1,45 @@
+"""CLI do harness.
+
+    python -m harness run [-c 01 03] [-n 7] [--manter]
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from . import casos, executor, resultados
+
+
+def cmd_run(a: argparse.Namespace) -> int:
+    lista = casos.listar(a.casos)
+    if not lista:
+        print("nenhum caso encontrado", file=sys.stderr)
+        return 1
+    todas = []
+    for caso in lista:
+        linhas = executor.rodar_caso(caso, a.n, a.manter)
+        todas += linhas
+        r = executor.resumo(linhas)
+        b, d = r["before"], r["after"]
+        aviso = "  INSTÁVEL" if b["instavel"] or d["instavel"] else ""
+        print(f"{caso.id:<32} before p50 {b['p50']:>10.2f} ms | after p50 {d['p50']:>9.2f} ms | "
+              f"{b['p50'] / d['p50']:>7.1f}x{aviso}", flush=True)
+    print(f"-> {resultados.gravar(todas).relative_to(casos.RAIZ)}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="harness")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="mede before/after dos casos")
+    r.add_argument("-c", "--casos", nargs="*", help="prefixos dos casos (padrão: todos)")
+    r.add_argument("-n", type=int, default=7, help="execuções medidas por variante, além do aquecimento")
+    r.add_argument("--manter", action="store_true", help="não roda o teardown no fim (para inspecionar)")
+    r.set_defaults(f=cmd_run)
+    a = p.parse_args(argv)
+    return a.f(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
