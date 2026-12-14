@@ -9,7 +9,7 @@ N ?= 7
 export LAB_DSN ?= postgresql://lab:lab@localhost:5433/lab
 PSQL = psql "$(LAB_DSN)" -X -q -v ON_ERROR_STOP=1
 
-.PHONY: help up down dados bench report custo-escrita whatif test lint
+.PHONY: help up down dados bench report baseline compare custo-escrita whatif test lint
 
 help:          ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -28,6 +28,12 @@ bench:         ## mede todos os casos (CASOS="01 02" para filtrar, N execuções
 
 report:        ## results/report.md com a tabela antes/depois
 	python -m harness report
+
+baseline:      ## grava baselines/<TAMANHO>/ a partir do último bench (revise o diff!)
+	python -m harness baseline
+
+compare:       ## falha se o plano do after ou o speedup regrediu contra a baseline
+	python -m harness compare
 
 custo-escrita: ## caso 06 com pgbench: TPS de INSERT com 0..6 índices
 	python -m harness.custo_escrita

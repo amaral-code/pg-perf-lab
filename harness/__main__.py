@@ -3,14 +3,17 @@
     python -m harness run [-c 01 03] [-n 7] [--manter]
     python -m harness whatif -c 02        # índices do setup como hipotéticos (HypoPG)
     python -m harness report [--todos]    # results/report.md a partir do Parquet
+    python -m harness baseline            # grava baselines/<TAMANHO>/ a partir do último resultado
+    python -m harness compare             # falha se o plano ou o speedup regrediu
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
-from . import casos, executor, hipotetico, relatorio, resultados
+from . import baseline, casos, executor, hipotetico, relatorio, resultados
 
 
 def cmd_run(a: argparse.Namespace) -> int:
@@ -46,6 +49,33 @@ def cmd_report(a: argparse.Namespace) -> int:
     return 0
 
 
+def _ultimo() -> Path | None:
+    arquivos = sorted(resultados.PASTA.glob("execucoes-*.parquet"))
+    return arquivos[-1] if arquivos else None
+
+
+def cmd_baseline(a: argparse.Namespace) -> int:
+    if not (arquivo := _ultimo()):
+        print("sem resultados: rode `make bench` antes", file=sys.stderr)
+        return 1
+    for destino in baseline.gravar(arquivo):
+        print(destino.relative_to(casos.RAIZ))
+    return 0
+
+
+def cmd_compare(a: argparse.Namespace) -> int:
+    if not (arquivo := _ultimo()):
+        print("sem resultados: rode `make bench` antes", file=sys.stderr)
+        return 1
+    falhas, avisos = baseline.comparar(arquivo)
+    for aviso in avisos:
+        print(f"AVISO  {aviso}")
+    for falha in falhas:
+        print(f"FALHA  {falha}")
+    print(f"{len(falhas)} falha(s), {len(avisos)} aviso(s) contra baselines/{baseline.resumir(arquivo)[0]}/")
+    return 1 if falhas else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="harness")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -60,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     rp = sub.add_parser("report", help="gera results/report.md")
     rp.add_argument("--todos", action="store_true", help="usa todos os Parquet, não só o mais recente")
     rp.set_defaults(f=cmd_report)
+    sub.add_parser("baseline", help="grava as baselines do tamanho do dataset").set_defaults(f=cmd_baseline)
+    sub.add_parser("compare", help="compara o último resultado com as baselines").set_defaults(f=cmd_compare)
     a = p.parse_args(argv)
     return a.f(a)
 
