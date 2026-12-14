@@ -5,6 +5,7 @@
     python -m harness report [--todos]    # results/report.md a partir do Parquet
     python -m harness baseline            # grava baselines/<TAMANHO>/ a partir do último resultado
     python -m harness compare             # falha se o plano ou o speedup regrediu
+    python -m harness novo 13-meu-caso    # esqueleto de um caso novo
 """
 
 from __future__ import annotations
@@ -76,6 +77,31 @@ def cmd_compare(a: argparse.Namespace) -> int:
     return 1 if falhas else 0
 
 
+MODELOS = {
+    "README.md": "# {titulo}\n\n**Sintoma.** O que o usuário vê.\n\n**Diagnóstico.** O que o EXPLAIN mostra.\n\n"
+                 "**Solução.** O que muda e por quê.\n\n**Custo.** Disco, escrita, manutenção, limites.\n",
+    "teardown.sql": "-- Deixa o banco no estado do PROBLEMA (roda antes do before). Idempotente.\n",
+    "before.sql": "-- A consulta lenta. Comandos antes da última consulta (SET LOCAL...) são preparo.\nselect 1;\n",
+    "setup.sql": "-- Aplica a solução (roda antes do after). Idempotente: create ... if not exists.\n",
+    "after.sql": "-- A mesma pergunta, resolvida.\nselect 1;\n",
+    "cleanup.sql": "-- Opcional: desfaz tudo no fim. Sem este arquivo, roda o teardown.\n",
+}
+
+
+def cmd_novo(a: argparse.Namespace) -> int:
+    pasta = casos.CASOS / a.nome
+    if pasta.exists():
+        print(f"{pasta.relative_to(casos.RAIZ)} já existe", file=sys.stderr)
+        return 1
+    pasta.mkdir(parents=True)
+    titulo = a.nome.split("-", 1)[0] + ": " + a.nome.split("-", 1)[-1].replace("-", " ")
+    for nome, texto in MODELOS.items():
+        (pasta / nome).write_text(texto.format(titulo=titulo))
+    print(f"criado {pasta.relative_to(casos.RAIZ)}/: edite os .sql, rode `make bench CASOS={a.nome[:2]}` "
+          f"e depois `make baseline`")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="harness")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -92,6 +118,9 @@ def main(argv: list[str] | None = None) -> int:
     rp.set_defaults(f=cmd_report)
     sub.add_parser("baseline", help="grava as baselines do tamanho do dataset").set_defaults(f=cmd_baseline)
     sub.add_parser("compare", help="compara o último resultado com as baselines").set_defaults(f=cmd_compare)
+    nv = sub.add_parser("novo", help="cria o esqueleto de um caso em cases/")
+    nv.add_argument("nome", help="NN-nome-em-kebab-case, ex.: 13-hash-index")
+    nv.set_defaults(f=cmd_novo)
     a = p.parse_args(argv)
     return a.f(a)
 

@@ -9,7 +9,7 @@ N ?= 7
 export LAB_DSN ?= postgresql://lab:lab@localhost:5433/lab
 PSQL = psql "$(LAB_DSN)" -X -q -v ON_ERROR_STOP=1
 
-.PHONY: help up down dados bench report baseline compare custo-escrita whatif test lint
+.PHONY: help up down dados case bench report baseline compare custo-escrita whatif test lint
 
 help:          ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -22,6 +22,9 @@ down:          ## derruba e apaga o volume
 
 dados:         ## gera o dataset (TAMANHO=S|M|L|XL)
 	$(PSQL) -v linhas=$($(TAMANHO)) -f datasets/gerar.sql
+
+case:          ## esqueleto de caso novo: make case NAME=13-hash-index
+	python -m harness novo $(NAME)
 
 bench:         ## mede todos os casos (CASOS="01 02" para filtrar, N execuções por variante)
 	python -m harness run -n $(N) $(if $(CASOS),-c $(CASOS))
