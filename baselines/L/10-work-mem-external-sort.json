@@ -1,0 +1,15 @@
+{
+  "before": {
+    "shape": "Gather Merge (Sort (Seq Scan[events]))",
+    "fingerprint": "67cd7c4f072d",
+    "indexes": [],
+    "p50_ms": 2375.575
+  },
+  "after": {
+    "shape": "Gather Merge (Sort (Seq Scan[events]))",
+    "fingerprint": "67cd7c4f072d",
+    "indexes": [],
+    "p50_ms": 2710.577
+  },
+  "speedup": 0.88
+}

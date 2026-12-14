@@ -1,0 +1,19 @@
+{
+  "before": {
+    "shape": "Sort (Aggregate[Hashed] (Index Only Scan[events_tenant_created_id_idx,events,Forward]) | CTE Scan)",
+    "fingerprint": "32299d388bae",
+    "indexes": [
+      "events_tenant_created_id_idx"
+    ],
+    "p50_ms": 6859.723
+  },
+  "after": {
+    "shape": "Subquery Scan (Aggregate[Sorted] (Sort (Index Only Scan[events_tenant_created_id_idx,events,Forward])))",
+    "fingerprint": "38e98efe3eb4",
+    "indexes": [
+      "events_tenant_created_id_idx"
+    ],
+    "p50_ms": 12.636
+  },
+  "speedup": 542.87
+}

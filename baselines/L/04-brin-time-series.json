@@ -1,0 +1,17 @@
+{
+  "before": {
+    "shape": "Aggregate[Plain] (Gather (Aggregate[Plain] (Seq Scan[events])))",
+    "fingerprint": "55ef681e5878",
+    "indexes": [],
+    "p50_ms": 559.229
+  },
+  "after": {
+    "shape": "Aggregate[Plain] (Gather (Aggregate[Plain] (Bitmap Heap Scan[events] (Bitmap Index Scan[events_created_brin]))))",
+    "fingerprint": "1a8ba2e6877d",
+    "indexes": [
+      "events_created_brin"
+    ],
+    "p50_ms": 29.051
+  },
+  "speedup": 19.25
+}

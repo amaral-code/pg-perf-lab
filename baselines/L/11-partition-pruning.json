@@ -1,0 +1,15 @@
+{
+  "before": {
+    "shape": "Aggregate[Sorted] (Gather Merge (Sort (Aggregate[Hashed] (Seq Scan[events]))))",
+    "fingerprint": "44663cce41a3",
+    "indexes": [],
+    "p50_ms": 622.608
+  },
+  "after": {
+    "shape": "Aggregate[Sorted] (Gather Merge (Sort (Aggregate[Hashed] (Seq Scan[events_part_2025_06]))))",
+    "fingerprint": "d7fe550b3b51",
+    "indexes": [],
+    "p50_ms": 144.39
+  },
+  "speedup": 4.31
+}

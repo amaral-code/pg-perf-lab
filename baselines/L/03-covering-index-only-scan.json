@@ -1,0 +1,19 @@
+{
+  "before": {
+    "shape": "Aggregate[Sorted] (Index Scan[events_tenant_kind_idx,events,Forward])",
+    "fingerprint": "df24b77fb1ab",
+    "indexes": [
+      "events_tenant_kind_idx"
+    ],
+    "p50_ms": 140.479
+  },
+  "after": {
+    "shape": "Aggregate[Sorted] (Gather Merge (Aggregate[Sorted] (Index Only Scan[events_tenant_kind_cov_idx,events,Forward])))",
+    "fingerprint": "5b3075592a50",
+    "indexes": [
+      "events_tenant_kind_cov_idx"
+    ],
+    "p50_ms": 41.62
+  },
+  "speedup": 3.38
+}

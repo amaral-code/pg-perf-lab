@@ -1,0 +1,19 @@
+{
+  "before": {
+    "shape": "ModifyTable[events_escrita] (Index Scan[events_pkey,events,Forward])",
+    "fingerprint": "04f7319a68bb",
+    "indexes": [
+      "events_pkey"
+    ],
+    "p50_ms": 79.684
+  },
+  "after": {
+    "shape": "ModifyTable[events_escrita] (Index Scan[events_pkey,events,Forward])",
+    "fingerprint": "04f7319a68bb",
+    "indexes": [
+      "events_pkey"
+    ],
+    "p50_ms": 728.413
+  },
+  "speedup": 0.11
+}

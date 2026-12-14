@@ -1,0 +1,18 @@
+{
+  "before": {
+    "shape": "Gather (Seq Scan[events])",
+    "fingerprint": "5ba4ab0b3e1d",
+    "indexes": [],
+    "p50_ms": 1629.618
+  },
+  "after": {
+    "shape": "Bitmap Heap Scan[events] (BitmapOr (Bitmap Index Scan[events_note_trgm] | Bitmap Index Scan[events_payload_gin]))",
+    "fingerprint": "586d5ceafca4",
+    "indexes": [
+      "events_note_trgm",
+      "events_payload_gin"
+    ],
+    "p50_ms": 275.77
+  },
+  "speedup": 5.91
+}
