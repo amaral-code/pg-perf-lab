@@ -4,7 +4,7 @@
 (`Sort Method: external merge  Disk: 9616kB` por worker). Subir `work_mem` para 256MB deixa
 o sort em memória (`quicksort`) e deveria ser bem mais rápido.
 
-**O que a medição mostrou.** Neste hardware o `after` é **mais lento** (*speedup* ~0,8x). O
+**O que a medição mostrou.** Neste hardware o `after` nunca foi mais rápido: entre 0,8× e 1,0× em rodadas diferentes. O
 mesmo vale para agregação: `HashAggregate` com 161 batches em disco levou 1,4 s; com tudo em
 memória (442 MB), 1,7 s. Motivos:
 - os arquivos temporários são pequenos e ficam no *page cache* do SO, então "disco" aqui é
