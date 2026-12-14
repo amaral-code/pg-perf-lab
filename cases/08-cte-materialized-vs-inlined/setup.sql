@@ -1,0 +1,1 @@
+-- nada: a solução é a reescrita da consulta
