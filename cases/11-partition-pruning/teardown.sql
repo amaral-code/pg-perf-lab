@@ -1,0 +1,1 @@
+-- nada: a tabela sem partição é o estado do problema
