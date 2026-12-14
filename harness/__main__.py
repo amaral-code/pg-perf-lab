@@ -1,6 +1,7 @@
 """CLI do harness.
 
     python -m harness run [-c 01 03] [-n 7] [--manter]
+    python -m harness whatif -c 02        # índices do setup como hipotéticos (HypoPG)
 """
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import casos, executor, resultados
+from . import casos, executor, hipotetico, resultados
 
 
 def cmd_run(a: argparse.Namespace) -> int:
@@ -29,6 +30,12 @@ def cmd_run(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_whatif(a: argparse.Namespace) -> int:
+    for caso in casos.listar(a.casos):
+        print("\n".join(hipotetico.simular(caso)), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="harness")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -37,6 +44,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("-n", type=int, default=7, help="execuções medidas por variante, além do aquecimento")
     r.add_argument("--manter", action="store_true", help="não roda o teardown no fim (para inspecionar)")
     r.set_defaults(f=cmd_run)
+    w = sub.add_parser("whatif", help="simula os índices do setup.sql com HypoPG, sem criá-los")
+    w.add_argument("-c", "--casos", nargs="*", help="prefixos dos casos (padrão: todos)")
+    w.set_defaults(f=cmd_whatif)
     a = p.parse_args(argv)
     return a.f(a)
 

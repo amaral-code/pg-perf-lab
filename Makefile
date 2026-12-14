@@ -9,7 +9,7 @@ N ?= 7
 export LAB_DSN ?= postgresql://lab:lab@localhost:5433/lab
 PSQL = psql "$(LAB_DSN)" -X -q -v ON_ERROR_STOP=1
 
-.PHONY: help up down dados bench custo-escrita test lint
+.PHONY: help up down dados bench custo-escrita whatif test lint
 
 help:          ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -28,6 +28,9 @@ bench:         ## mede todos os casos (CASOS="01 02" para filtrar, N execuções
 
 custo-escrita: ## caso 06 com pgbench: TPS de INSERT com 0..6 índices
 	python -m harness.custo_escrita
+
+whatif:        ## HypoPG: o planejador usaria os índices do setup? (CASOS="02")
+	python -m harness whatif $(if $(CASOS),-c $(CASOS))
 
 test:          ## testes do harness (não precisam de banco)
 	python -m unittest discover -s tests -q
