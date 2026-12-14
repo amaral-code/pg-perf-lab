@@ -32,10 +32,17 @@ class ErroEstimativaTest(unittest.TestCase):
     def test_pior_no_da_arvore(self):
         from harness.plano import erro_estimativa
 
-        arvore = {"Plan Rows": 10, "Actual Rows": 10, "Actual Loops": 1,
-                  "Plans": [{"Plan Rows": 63, "Actual Rows": 1618, "Actual Loops": 2},
-                            {"Plan Rows": 5, "Actual Rows": 0, "Actual Loops": 0}]}
+        arvore = {"Node Type": "Hash Join", "Plan Rows": 10, "Actual Rows": 10, "Actual Loops": 1,
+                  "Plans": [{"Node Type": "Seq Scan", "Plan Rows": 63, "Actual Rows": 1618, "Actual Loops": 2},
+                            {"Node Type": "Hash", "Plan Rows": 5, "Actual Rows": 0, "Actual Loops": 0}]}
         self.assertEqual(erro_estimativa(arvore), round(1618 / 63, 2))
+
+    def test_ignora_o_que_para_cedo(self):
+        from harness.plano import erro_estimativa
+
+        limite = {"Node Type": "Limit", "Plan Rows": 50, "Actual Rows": 50, "Actual Loops": 1,
+                  "Plans": [{"Node Type": "Index Scan", "Plan Rows": 9000, "Actual Rows": 50, "Actual Loops": 1}]}
+        self.assertEqual(erro_estimativa(limite), 1.0)
 
 
 if __name__ == "__main__":

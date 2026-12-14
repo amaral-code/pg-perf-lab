@@ -27,17 +27,33 @@ def nos(no: dict[str, Any]):
         yield from nos(f)
 
 
+# nós cujo "Actual Rows" não é comparável com a estimativa
+SEM_CONTAGEM = {"BitmapAnd", "BitmapOr"}  # sempre reportam 0 linhas
+PARADA_CEDO = {"Limit"}                   # os filhos param de produzir antes do fim
+
+
 def erro_estimativa(no: dict[str, Any]) -> float:
     """Pior razão entre linhas estimadas e reais na árvore (1 = perfeito, 10 = errou 10x).
 
-    `Actual Rows` é média por loop, como `Plan Rows`; nós nunca executados ficam de fora.
+    `Actual Rows` é média por loop, como `Plan Rows`. Ficam de fora: nós nunca executados,
+    nós sem contagem (BitmapOr/And), tudo abaixo de um Limit e o lado interno de semi/anti
+    join, que param no primeiro resultado e por isso "erram" sem o planejador ter errado.
     """
     pior = 1.0
-    for n in nos(no):
+    pilha = [no]
+    while pilha:
+        n = pilha.pop()
         if n.get("Actual Loops", 0) == 0:
             continue
-        estimado, real = max(n.get("Plan Rows", 0), 1), max(n.get("Actual Rows", 0), 1)
-        pior = max(pior, estimado / real, real / estimado)
+        if n["Node Type"] not in SEM_CONTAGEM:
+            estimado, real = max(n.get("Plan Rows", 0), 1), max(n.get("Actual Rows", 0), 1)
+            pior = max(pior, estimado / real, real / estimado)
+        if n["Node Type"] in PARADA_CEDO:
+            continue
+        filhos = n.get("Plans", [])
+        if n.get("Join Type") in ("Semi", "Anti"):
+            filhos = filhos[:1]
+        pilha.extend(filhos)
     return round(pior, 2)
 
 
