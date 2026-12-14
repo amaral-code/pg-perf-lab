@@ -2,6 +2,7 @@
 
     python -m harness run [-c 01 03] [-n 7] [--manter]
     python -m harness whatif -c 02        # índices do setup como hipotéticos (HypoPG)
+    python -m harness report [--todos]    # results/report.md a partir do Parquet
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import casos, executor, hipotetico, resultados
+from . import casos, executor, hipotetico, relatorio, resultados
 
 
 def cmd_run(a: argparse.Namespace) -> int:
@@ -36,6 +37,15 @@ def cmd_whatif(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(a: argparse.Namespace) -> int:
+    arquivos = sorted(resultados.PASTA.glob("execucoes-*.parquet"))
+    if not arquivos:
+        print("sem resultados: rode `make bench` antes", file=sys.stderr)
+        return 1
+    print(relatorio.gerar(arquivos if a.todos else arquivos[-1:], resultados.PASTA / "report.md"))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="harness")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -47,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("whatif", help="simula os índices do setup.sql com HypoPG, sem criá-los")
     w.add_argument("-c", "--casos", nargs="*", help="prefixos dos casos (padrão: todos)")
     w.set_defaults(f=cmd_whatif)
+    rp = sub.add_parser("report", help="gera results/report.md")
+    rp.add_argument("--todos", action="store_true", help="usa todos os Parquet, não só o mais recente")
+    rp.set_defaults(f=cmd_report)
     a = p.parse_args(argv)
     return a.f(a)
 

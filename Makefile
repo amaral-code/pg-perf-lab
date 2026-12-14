@@ -9,7 +9,7 @@ N ?= 7
 export LAB_DSN ?= postgresql://lab:lab@localhost:5433/lab
 PSQL = psql "$(LAB_DSN)" -X -q -v ON_ERROR_STOP=1
 
-.PHONY: help up down dados bench custo-escrita whatif test lint
+.PHONY: help up down dados bench report custo-escrita whatif test lint
 
 help:          ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -25,6 +25,9 @@ dados:         ## gera o dataset (TAMANHO=S|M|L|XL)
 
 bench:         ## mede todos os casos (CASOS="01 02" para filtrar, N execuções por variante)
 	python -m harness run -n $(N) $(if $(CASOS),-c $(CASOS))
+
+report:        ## results/report.md com a tabela antes/depois
+	python -m harness report
 
 custo-escrita: ## caso 06 com pgbench: TPS de INSERT com 0..6 índices
 	python -m harness.custo_escrita
