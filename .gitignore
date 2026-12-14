@@ -1,0 +1,6 @@
+results/*
+!results/report.md
+__pycache__/
+.venv/
+.ruff_cache/
+*.parquet
