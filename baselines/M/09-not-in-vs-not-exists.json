@@ -1,0 +1,19 @@
+{
+  "before": {
+    "shape": "Aggregate[Plain] (Gather (Aggregate[Plain] (Seq Scan[users] (Materialize (Index Only Scan[events_kind_user_idx,events,Forward])))))",
+    "fingerprint": "9dcb12caaa9a",
+    "indexes": [
+      "events_kind_user_idx"
+    ],
+    "p50_ms": 4677.616
+  },
+  "after": {
+    "shape": "Aggregate[Plain] (Nested Loop[Anti] (Seq Scan[users] | Index Only Scan[events_kind_user_idx,events,Forward]))",
+    "fingerprint": "94396436e6f4",
+    "indexes": [
+      "events_kind_user_idx"
+    ],
+    "p50_ms": 3.296
+  },
+  "speedup": 1419.18
+}

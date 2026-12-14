@@ -1,0 +1,19 @@
+{
+  "before": {
+    "shape": "Aggregate[Hashed] (Bitmap Heap Scan[events] (Bitmap Index Scan[events_tenant_kind_idx]))",
+    "fingerprint": "8da25fb83634",
+    "indexes": [
+      "events_tenant_kind_idx"
+    ],
+    "p50_ms": 28.582
+  },
+  "after": {
+    "shape": "Aggregate[Sorted] (Index Only Scan[events_tenant_kind_cov_idx,events,Forward])",
+    "fingerprint": "fc4e5af922df",
+    "indexes": [
+      "events_tenant_kind_cov_idx"
+    ],
+    "p50_ms": 10.839
+  },
+  "speedup": 2.64
+}

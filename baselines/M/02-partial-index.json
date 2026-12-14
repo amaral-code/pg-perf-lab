@@ -1,0 +1,17 @@
+{
+  "before": {
+    "shape": "Limit (Gather Merge (Sort (Seq Scan[events])))",
+    "fingerprint": "00f3d61deaec",
+    "indexes": [],
+    "p50_ms": 168.857
+  },
+  "after": {
+    "shape": "Limit (Index Scan[events_pendentes_idx,events,Forward])",
+    "fingerprint": "d0af2320df53",
+    "indexes": [
+      "events_pendentes_idx"
+    ],
+    "p50_ms": 0.021
+  },
+  "speedup": 8040.81
+}
