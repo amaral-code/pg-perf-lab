@@ -27,6 +27,20 @@ def nos(no: dict[str, Any]):
         yield from nos(f)
 
 
+def erro_estimativa(no: dict[str, Any]) -> float:
+    """Pior razão entre linhas estimadas e reais na árvore (1 = perfeito, 10 = errou 10x).
+
+    `Actual Rows` é média por loop, como `Plan Rows`; nós nunca executados ficam de fora.
+    """
+    pior = 1.0
+    for n in nos(no):
+        if n.get("Actual Loops", 0) == 0:
+            continue
+        estimado, real = max(n.get("Plan Rows", 0), 1), max(n.get("Actual Rows", 0), 1)
+        pior = max(pior, estimado / real, real / estimado)
+    return round(pior, 2)
+
+
 def metricas(explain: list[dict[str, Any]]) -> dict[str, Any]:
     raiz = explain[0]
     topo = raiz["Plan"]
@@ -39,6 +53,7 @@ def metricas(explain: list[dict[str, Any]]) -> dict[str, Any]:
         "temp_read": topo.get("Temp Read Blocks", 0),
         "temp_written": topo.get("Temp Written Blocks", 0),
         "rows": topo.get("Actual Rows", 0),
+        "estimate_error": erro_estimativa(topo),
         "shape": formato(topo),
         "fingerprint": impressao_digital(topo),
         "indexes": sorted({n["Index Name"] for n in nos(topo) if "Index Name" in n}),
