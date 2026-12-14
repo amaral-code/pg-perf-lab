@@ -32,18 +32,17 @@ comment on table lab.users is 'Usuários. city -> state é dependência funciona
 insert into lab.users
 select u,
        (u % 500) + 1,
-       c.city, c.state,
+       (array['São Paulo','Campinas','Santos','Rio de Janeiro','Niterói','Belo Horizonte',
+              'Uberlândia','Curitiba','Londrina','Porto Alegre','Salvador','Recife',
+              'Fortaleza','Manaus','Belém','Goiânia'])[k],
+       (array['SP','SP','SP','RJ','RJ','MG','MG','PR','PR','RS','BA','PE','CE','AM','PA','GO'])[k],
        (array['free','free','free','pro','enterprise'])[1 + (u % 5)],
        'user' || u || '@exemplo.com.br',
        timestamptz '2023-01-01' + (u % 730) * interval '1 day'
-from generate_series(1, greatest(:linhas / 50, 10000)) u
-cross join lateral (
-    select (array['São Paulo','Campinas','Santos','Rio de Janeiro','Niterói','Belo Horizonte',
-                  'Uberlândia','Curitiba','Londrina','Porto Alegre','Salvador','Recife',
-                  'Fortaleza','Manaus','Belém','Goiânia'])[k] as city,
-           (array['SP','SP','SP','RJ','RJ','MG','MG','PR','PR','RS','BA','PE','CE','AM','PA','GO'])[k] as state
-    from (select 1 + floor(power(random(), 2) * 16)::int as k) s
-) c;
+-- random() numa subconsulta do FROM é avaliado por linha; num LATERAL sem referência à
+-- linha externa o Postgres calcula uma vez só e repete o valor em todas as linhas.
+from (select u, 1 + floor(power(random(), 2) * 16)::int as k
+      from generate_series(1, greatest(:linhas / 50, 10000)) u) as s;
 
 create table lab.events (
     event_id    bigint generated always as identity primary key,
@@ -63,21 +62,27 @@ comment on column lab.events.payload is 'jsonb com sku, origem e flags; alvo do 
 comment on column lab.events.note is 'Texto livre para busca LIKE %x% (pg_trgm no caso 05).';
 
 insert into lab.events (user_id, tenant_id, kind, created_at, sku, amount, processed, payload, note)
-select 1 + floor(power(random(), 3) * (select count(*) from lab.users))::int,
+select 1 + floor(power(r_user, 3) * (select count(*) from lab.users))::int,
        1 + (g % 500),
-       k.kind,
+       kind,
        timestamptz '2025-01-01' + g * (interval '365 days' / :linhas),
-       s.sku,
-       case when k.kind in ('buy', 'refund') then round((10 + random() * 990)::numeric, 2) end,
-       random() > 0.005,
-       jsonb_build_object('sku', s.sku,
+       sku,
+       case when kind in ('buy', 'refund') then round((10 + r_valor * 990)::numeric, 2) end,
+       r_fila > 0.005,
+       jsonb_build_object('sku', sku,
                           'origem', (array['app','web','api'])[1 + (g % 3)],
                           'beta', (g % 97 = 0)),
        'pedido ' || g || ' ' || (array['entrega expressa','retirada na loja','presente',
                                        'cupom natal','troca solicitada'])[1 + (g % 5)]
-from generate_series(1, :linhas) g
-cross join lateral (select (array['view','click','buy','refund'])[1 + (random() ^ 2 * 3)::int] as kind) k
-cross join lateral (select (random() * 1e5)::int as sku) s;
+from (
+    select g,
+           random() as r_user,
+           random() as r_valor,
+           random() as r_fila,
+           (random() * 1e5)::int as sku,
+           (array['view','click','buy','refund'])[1 + (random() ^ 2 * 3)::int] as kind
+    from generate_series(1, :linhas) as g
+) as s;
 
 -- NOT IN vs NOT EXISTS (caso 09): uma lista de bloqueio com um NULL "acidental"
 create table lab.blocklist (user_id integer);
@@ -86,6 +91,9 @@ insert into lab.blocklist select u from generate_series(1, 1000) u;
 insert into lab.blocklist values (null);
 
 vacuum (analyze) lab.users, lab.events, lab.blocklist;
+
+-- checagem: as distribuições têm de existir de verdade (um LATERAL errado já zerou isto)
+select kind, count(*) as linhas from lab.events group by kind order by 2 desc;
 
 select 'lab.events' as tabela, count(*) as linhas, pg_size_pretty(pg_total_relation_size('lab.events')) as tamanho
 from lab.events
