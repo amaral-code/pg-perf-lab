@@ -1,0 +1,57 @@
+name: pr-bench
+
+# Todo PR (e a main): os 12 casos com 5 M de linhas. Falha se o plano do `after` de algum
+# caso mudou (ex.: o PR removeu um índice que a solução usa) ou se o speedup despencou.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LAB_DSN: postgresql://lab:lab@localhost:5433/lab
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: make lint
+      - run: make test
+
+  bench:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: postgres 16 com config fixa e HypoPG
+        run: make up
+      - name: dataset M (5 M linhas)
+        run: make dados TAMANHO=M
+      - name: bench
+        run: make bench N=5
+      - name: relatório
+        if: always()
+        run: |
+          make report
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: compara com baselines/M
+        run: make compare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-M-${{ github.sha }}
+          path: |
+            results/*.parquet
+            results/report.md
+            results/planos/
