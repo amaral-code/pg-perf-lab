@@ -13,7 +13,7 @@ from typing import Any
 
 import psycopg
 
-from .casos import RAIZ, Caso
+from .casos import RAIZ, Caso, dividir
 from .plano import metricas
 
 DSN = os.environ.get("LAB_DSN", "postgresql://lab:lab@localhost:5433/lab")
@@ -49,9 +49,21 @@ def contexto(conn: psycopg.Connection) -> dict[str, Any]:
 
 
 def executar_script(conn: psycopg.Connection, sql: str) -> None:
-    if sql.strip():
-        with conn.cursor() as cur:
-            cur.execute(sql)
+    """Um comando por vez em autocommit: VACUUM e CREATE INDEX CONCURRENTLY não aceitam transação."""
+    with conn.cursor() as cur:
+        for comando in dividir(sql):
+            cur.execute(comando)
+
+
+def tamanho_indices(conn: psycopg.Connection, nomes: list[str]) -> int:
+    """Bytes dos índices que o plano usou: o custo em disco da solução."""
+    if not nomes:
+        return 0
+    with conn.cursor() as cur:
+        return int(cur.execute(
+            "select coalesce(sum(pg_relation_size(c.oid)), 0) from pg_class c "
+            "where c.relkind = 'i' and c.relname = any(%s)", (nomes,)
+        ).fetchall()[0][0])
 
 
 def medir(conn: psycopg.Connection, preparo: list[str], consulta: str) -> tuple[dict[str, Any], list]:
@@ -69,7 +81,7 @@ def rodar_caso(caso: Caso, n: int, manter: bool = False) -> list[dict[str, Any]]
     pasta_planos.mkdir(parents=True, exist_ok=True)
     with psycopg.connect(DSN, autocommit=True) as conn:
         ctx = contexto(conn)
-        executar_script(conn, caso.sql("teardown"))  # "before" mede sem a solução
+        executar_script(conn, caso.sql("teardown"))  # estado do "before": sem a solução
         for variante in ("before", "after"):
             if variante == "after":
                 t0 = time.perf_counter()
@@ -78,15 +90,18 @@ def rodar_caso(caso: Caso, n: int, manter: bool = False) -> list[dict[str, Any]]
             preparo, consulta = caso.variante(variante)
             for execucao in range(n + 1):  # a execução 0 é o aquecimento (cache frio)
                 m, explain = medir(conn, preparo, consulta)
+                if execucao == 0:
+                    bytes_indices = tamanho_indices(conn, m["indexes"])
                 linhas.append({
                     "case_id": caso.id, "variant": variante, "run": execucao, "cold": execucao == 0,
                     **{k: v for k, v in m.items() if k != "indexes"}, "indexes": ",".join(m["indexes"]),
+                    "index_bytes": bytes_indices,
                     "setup_s": custo_setup if variante == "after" else 0.0,
                     "measured_at": datetime.now(UTC), **ctx,
                 })
             (pasta_planos / f"{variante}.json").write_text(json.dumps(explain, indent=2))
         if not manter:
-            executar_script(conn, caso.sql("teardown"))
+            executar_script(conn, caso.sql("cleanup") or caso.sql("teardown"))
     return linhas
 
 

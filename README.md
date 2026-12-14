@@ -22,9 +22,9 @@ Medir errado é pior do que não medir. As regras do harness:
    paralelismo e desliga o JIT. O harness lê esses valores do servidor e grava em cada
    resultado, junto da versão do Postgres, do commit e da CPU. Resultados de configurações
    diferentes não se comparam.
-2. **Variantes isoladas.** Antes do `before` roda o `teardown.sql` do caso (o banco fica sem a
-   solução); depois roda o `setup.sql` (idempotente) e mede o `after`; no fim, `teardown` de
-   novo. Os casos não contaminam uns aos outros.
+2. **Variantes isoladas.** Antes do `before` roda o `teardown.sql` do caso, que deixa o banco
+   no estado do problema; depois roda o `setup.sql` (idempotente) e mede o `after`; no fim roda
+   o `cleanup.sql` (ou o `teardown`). Os casos não contaminam uns aos outros.
 3. **Transação desfeita.** Cada execução é `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` dentro de
    uma transação com rollback: `SET work_mem`, `INSERT` e `UPDATE` dos casos não deixam rastro.
 4. **Aquecimento separado.** A execução 0 de cada variante é o cache frio e fica registrada com
